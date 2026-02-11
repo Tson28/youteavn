@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🍵 You Tea Challenge - Mini Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 9 / 16;
+            background: linear-gradient(180deg, #f0fdf4 0%, #e0f7f0 100%);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a472a;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.5);
+            margin-bottom: 5px;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 80px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #16a34a;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .difficulty-indicator {
+            position: absolute;
+            top: 140px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #1a472a;
+            z-index: 10;
+        }
+
+        .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: all;
+        }
+
+        .game-over-screen.show {
+            display: flex;
+        }
+
+        .game-over-content {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 90%;
+        }
+
+        .game-over-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1a472a;
+            margin-bottom: 20px;
+        }
+
+        .final-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #16a34a;
+            margin-bottom: 20px;
+        }
+
+        .reward-message {
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            pointer-events: all;
+        }
+
+        .btn-retry {
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+            color: white;
+            min-width: 200px;
+        }
+
+        .btn-retry:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(22, 163, 74, 0.3);
+        }
+
+        .btn-reward {
+            background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+            color: #1a472a;
+            min-width: 200px;
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-reward.unlocked {
+            opacity: 1;
+            cursor: pointer;
+        }
+
+        .btn-reward.unlocked:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(234, 179, 8, 0.3);
+        }
+
+        .voucher-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 101;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            pointer-events: all;
+        }
+
+        .voucher-modal.show {
+            display: block;
+            animation: popIn 0.4s ease-out;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .voucher-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        .voucher-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a472a;
+            margin-bottom: 10px;
+        }
+
+        .voucher-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #16a34a;
+            margin-bottom: 20px;
+        }
+
+        .voucher-code {
+            background: #f0fdf4;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #1a472a;
+            margin-bottom: 20px;
+            word-break: break-all;
+        }
+
+        .btn-close-voucher {
+            background: #16a34a;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-close-voucher:hover {
+            background: #15803d;
+        }
+
+        .fireworks {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .game-wrapper.shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #1a472a;
+            font-size: 14px;
+            z-index: 5;
+        }
+
+        @media (max-width: 600px) {
+            .game-over-content {
+                padding: 30px;
+            }
+
+            .game-over-title {
+                font-size: 24px;
+            }
+
+            .final-score {
+                font-size: 36px;
+            }
+
+            .btn {
+                min-width: 140px;
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-wrapper" id="gameWrapper">
+            <canvas id="gameCanvas"></canvas>
+            
+            <div class="ui-container">
+                <div class="header">
+                    <div class="title">🍵 You Tea Challenge</div>
+                </div>
+                <div class="score-display" id="scoreDisplay">0</div>
+                <div class="difficulty-indicator" id="difficultyIndicator">Lv. 1</div>
+                <div class="instructions" id="instructions">TAP / CLICK để bắt đầu</div>
+
+                <div class="game-over-screen" id="gameOverScreen">
+                    <div class="game-over-content">
+                        <div class="game-over-title">Game Over!</div>
+                        <div class="final-score" id="finalScore">0</div>
+                        <div class="reward-message" id="rewardMessage">Suýt chút nữa! Hãy thử lại!</div>
+                        <div class="buttons">
+                            <button class="btn btn-retry" id="retryBtn">🔄 Thử Lại</button>
+                            <button class="btn btn-reward" id="rewardBtn">🎁 Mở Quà</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="voucher-modal" id="voucherModal">
+                    <div class="voucher-icon" id="voucherIcon">🎉</div>
+                    <div class="voucher-title" id="voucherTitle">Voucher 20%</div>
+                    <div class="voucher-value" id="voucherValue">20% OFF</div>
+                    <div class="voucher-code" id="voucherCode">YOUTEA20</div>
+                    <button class="btn-close-voucher" onclick="closeVoucher()">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas size
+        function resizeCanvas() {
+            const wrapper = document.getElementById('gameWrapper');
+            canvas.width = wrapper.offsetWidth;
+            canvas.height = wrapper.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Game variables
+        let gameRunning = false;
+        let gameOver = false;
+        let score = 0;
+        let difficulty = 1;
+        let gameTime = 0;
+        let playerPos = 0;
+        let playerVelocity = 0;
+        const gravity = 0.5;
+        const jumpForce = -12;
+
+        // Obstacles
+        let obstacles = [];
+        let lastObstacleTime = 0;
+        const obstacleSpacing = 150;
+
+        // Colors (You Tea branding)
+        const colors = {
+            primary: '#16a34a',
+            secondary: '#1a472a',
+            accent: '#eab308',
+            light: '#f0fdf4',
+            dark: '#0f3d1a'
+        };
+
+        class Obstacle {
+            constructor(x, type = 'normal') {
+                this.x = x;
+                this.width = 80;
+                this.height = 150;
+                this.type = type;
+                this.wobble = Math.random() * Math.PI * 2;
+            }
+
+            update(gameTime) {
+                this.x -= 6 + difficulty * 0.5;
+                // Wobble effect for tricky difficulty
+                if (gameTime > 10000 && Math.random() < 0.1) {
+                    this.wobble += 0.1;
+                }
+            }
+
+            getY() {
+                const baseY = Math.random() * (canvas.height * 0.4) + canvas.height * 0.3;
+                return baseY + Math.sin(this.wobble) * 30;
+            }
+
+            draw() {
+                // Draw pearl obstacle
+                const y = this.getY();
+                const gradient = ctx.createRadialGradient(this.x + this.width / 2, y + this.height / 2, 10, this.x + this.width / 2, y + this.height / 2, this.width / 2);
+                gradient.addColorStop(0, '#fef3c7');
+                gradient.addColorStop(1, '#d4a574');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width / 2, y + this.height / 2, this.width / 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pearl shine
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                ctx.beginPath();
+                ctx.arc(this.x + this.width / 3, y + this.height / 3, this.width / 6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Draw player (tea cup)
+        function drawPlayer() {
+            const x = canvas.width / 2;
+            const y = playerPos;
+            const size = 40;
+
+            // Cup body
+            ctx.fillStyle = colors.primary;
+            ctx.beginPath();
+            ctx.moveTo(x - size / 2, y + size / 2);
+            ctx.lineTo(x + size / 2, y + size / 2);
+            ctx.lineTo(x + size / 2.5, y - size / 2);
+            ctx.lineTo(x - size / 2.5, y - size / 2);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cup outline
+            ctx.strokeStyle = colors.secondary;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Tea inside
+            ctx.fillStyle = colors.secondary;
+            ctx.fillRect(x - size / 2.5 + 3, y - size / 3, (size / 1.25) - 6, size / 4);
+
+            // Straw
+            ctx.strokeStyle = colors.accent;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x, y - size / 2);
+            ctx.lineTo(x, y + size / 2);
+            ctx.stroke();
+        }
+
+        // Draw background
+        function drawBackground() {
+            ctx.fillStyle = colors.light;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Decorative circles
+            ctx.fillStyle = 'rgba(22, 163, 74, 0.05)';
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.arc(canvas.width * (i + 1) / 4, -50 + gameTime * 0.02, 100, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Update game
+        function update() {
+            if (!gameRunning) return;
+
+            gameTime += 16; // ~60fps
+            
+            // Update difficulty
+            if (gameTime > 10000) {
+                difficulty = 2;
+                document.getElementById('difficultyIndicator').textContent = 'Lv. 2 - HARD!';
+            } else if (gameTime > 3000) {
+                difficulty = 1.5;
+                document.getElementById('difficultyIndicator').textContent = 'Lv. 1.5';
+            }
+
+            // Physics
+            playerVelocity += gravity;
+            playerPos += playerVelocity;
+
+            // Boundaries
+            if (playerPos < 0) playerPos = 0;
+            if (playerPos + 40 > canvas.height) {
+                endGame();
+            }
+
+            // Generate obstacles
+            if (gameTime - lastObstacleTime > obstacleSpacing - difficulty * 20) {
+                obstacles.push(new Obstacle(canvas.width));
+                lastObstacleTime = gameTime;
+                score++;
+                document.getElementById('scoreDisplay').textContent = score;
+            }
+
+            // Update obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].update(gameTime);
+                
+                // Collision detection
+                if (checkCollision(obstacles[i])) {
+                    endGame();
+                }
+
+                // Remove off-screen obstacles
+                if (obstacles[i].x + obstacles[i].width < 0) {
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            // Milestone effects
+            if (score > 0 && score % 50 === 0) {
+                createFireworks();
+            }
+        }
+
+        // Collision detection
+        function checkCollision(obstacle) {
+            const playerX = canvas.width / 2;
+            const playerY = playerPos;
+            const playerSize = 40;
+
+            const obstacleX = obstacle.x + obstacle.width / 2;
+            const obstacleY = obstacle.getY() + obstacle.height / 2;
+
+            const dx = playerX - obstacleX;
+            const dy = playerY - obstacleY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            return distance < (playerSize / 2 + obstacle.width / 2);
+        }
+
+        // Draw frame
+        function draw() {
+            drawBackground();
+
+            for (let obstacle of obstacles) {
+                obstacle.draw();
+            }
+
+            drawPlayer();
+        }
+
+        // Main game loop
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Handle input
+        document.getElementById('gameCanvas').addEventListener('click', () => {
+            if (!gameRunning && !gameOver) {
+                startGame();
+            } else if (gameRunning) {
+                playerVelocity = jumpForce;
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.code === 'Space' || e.code === 'ArrowUp') && gameRunning) {
+                playerVelocity = jumpForce;
+            }
+        });
+
+        // Touch support
+        document.getElementById('gameCanvas').addEventListener('touchstart', () => {
+            if (!gameRunning && !gameOver) {
+                startGame();
+            } else if (gameRunning) {
+                playerVelocity = jumpForce;
+            }
+        }, false);
+
+        function startGame() {
+            gameRunning = true;
+            gameOver = false;
+            score = 0;
+            gameTime = 0;
+            difficulty = 1;
+            playerPos = canvas.height / 2;
+            playerVelocity = 0;
+            obstacles = [];
+            lastObstacleTime = 0;
+            document.getElementById('gameOverScreen').classList.remove('show');
+            document.getElementById('instructions').style.display = 'none';
+            document.getElementById('scoreDisplay').textContent = '0';
+            document.getElementById('difficultyIndicator').textContent = 'Lv. 1';
+        }
+
+        function endGame() {
+            gameRunning = false;
+            gameOver = true;
+            document.getElementById('gameWrapper').classList.add('shake');
+            setTimeout(() => {
+                document.getElementById('gameWrapper').classList.remove('shake');
+            }, 400);
+
+            document.getElementById('finalScore').textContent = score;
+            updateRewardMessage();
+            document.getElementById('gameOverScreen').classList.add('show');
+        }
+
+        function updateRewardMessage() {
+            const message = document.getElementById('rewardMessage');
+            const rewardBtn = document.getElementById('rewardBtn');
+
+            if (score < 50) {
+                message.textContent = `Bạn rất gần với Voucher 20% rồi! \nCần ${50 - score} điểm nữa. Hãy thử lại!`;
+                rewardBtn.classList.remove('unlocked');
+            } else if (score < 100) {
+                message.textContent = `🎉 Chúc mừng! Bạn đủ điều kiện mở Voucher 20%!`;
+                rewardBtn.classList.add('unlocked');
+                rewardBtn.addEventListener('click', () => openRewardGacha(20));
+            } else {
+                message.textContent = `🌟 SIÊU XUẤT SẮC! Bạn đủ điều kiện mở Voucher VIP!`;
+                rewardBtn.classList.add('unlocked');
+                rewardBtn.addEventListener('click', () => openRewardGacha(50));
+            }
+        }
+
+        function openRewardGacha(maxReward) {
+            const rewards = [
+                { name: 'Voucher 20%', value: 20, code: 'YOUTEA20', icon: '🎉', rarity: 100 },
+                { name: 'Voucher 50%', value: 50, code: 'YOUTEA50VIP', icon: '✨', rarity: 5 }
+            ];
+
+            let selectedReward;
+            if (maxReward >= 50) {
+                const roll = Math.random() * 100;
+                selectedReward = roll < 5 ? rewards[1] : rewards[0];
+            } else {
+                selectedReward = rewards[0];
+            }
+
+            document.getElementById('voucherIcon').textContent = selectedReward.icon;
+            document.getElementById('voucherTitle').textContent = selectedReward.name;
+            document.getElementById('voucherValue').textContent = selectedReward.value + '% OFF';
+            document.getElementById('voucherCode').textContent = selectedReward.code;
+            document.getElementById('voucherModal').classList.add('show');
+        }
+
+        function closeVoucher() {
+            document.getElementById('voucherModal').classList.remove('show');
+            document.getElementById('rewardBtn').removeEventListener('click', openRewardGacha);
+        }
+
+        function createFireworks() {
+            for (let i = 0; i < 20; i++) {
+                const angle = (Math.PI * 2 * i) / 20;
+                const vx = Math.cos(angle) * 5;
+                const vy = Math.sin(angle) * 5;
+                
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.textContent = '🎉';
+                particle.style.left = (canvas.width / 2) + 'px';
+                particle.style.top = (canvas.height / 2) + 'px';
+                particle.style.fontSize = '20px';
+                document.querySelector('.ui-container').appendChild(particle);
+
+                let x = canvas.width / 2;
+                let y = canvas.height / 2;
+                const duration = 1000;
+                const startTime = Date.now();
+
+                function animate() {
+                    const elapsed = Date.now() - startTime;
+                    const progress = elapsed / duration;
+                    
+                    if (progress < 1) {
+                        x += vx;
+                        y += vy;
+                        particle.style.left = x + 'px';
+                        particle.style.top = y + 'px';
+                        particle.style.opacity = 1 - progress;
+                        requestAnimationFrame(animate);
+                    } else {
+                        particle.remove();
+                    }
+                }
+                animate();
+            }
+        }
+
+        // Event listeners
+        document.getElementById('retryBtn').addEventListener('click', () => {
+            startGame();
+        });
+
+        // Start game loop
+        gameLoop();
+    </script>
+</body>
+</html>
